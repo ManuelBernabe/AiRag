@@ -77,7 +77,7 @@ docker run --rm -p 8080:8080 airag-api
 
 ## Pendiente
 
-- Probar la exportación de trazas contra un colector y contra Application Insights, y preparar consultas KQL.
+- Probar la exportación de trazas contra un colector OTLP y preparar consultas KQL (Application Insights ya está probado).
 - Autenticación con Entra ID en lugar de claves.
 - Ingesta de PDF y Word, y troceado por tokens.
 - Despliegue en Azure Container Apps desde GitHub Actions.
