@@ -13,7 +13,7 @@ Funciona en dos modos:
 |---|---|
 | `src/AiRag.Core` | Troceado, almacén vectorial, servicio RAG, herramientas y componentes del modo local |
 | `src/AiRag.Azure` | Azure AI Search, cliente de modelos y registro de servicios según el proveedor |
-| `src/AiRag.Api` | Minimal API: `/documents`, `/search`, `/ask`, `/ask/stream` (Server-Sent Events), `/agent`, `/mcp`, `/health` |
+| `src/AiRag.Api` | Minimal API: `/documents`, `/search`, `/ask`, `/ask/stream` (Server-Sent Events), `/agent`, `/mcp`, `/health`, y una página de prueba en `/` |
 | `src/AiRag.Mcp` | Herramientas MCP compartidas por la API y el servidor de consola |
 | `src/AiRag.McpServer` | Servidor MCP por entrada/salida estándar con `search_docs` y `ask_docs` |
 | `src/AiRag.Eval` | Evaluación sobre `dataset.json`: recuperación, groundedness y relevancia |
@@ -28,7 +28,9 @@ dotnet run --project src/AiRag.Eval
 dotnet run --project src/AiRag.Api --launch-profile http
 ```
 
-Con la API en `http://localhost:5221`:
+Con la API en marcha, `http://localhost:5221` abre una página para probar desde el navegador las preguntas, la búsqueda, el agente y la ingesta de documentos.
+
+También se puede llamar directamente:
 
 ```powershell
 Invoke-RestMethod "http://localhost:5221/search?q=búsqueda híbrida&top=2"

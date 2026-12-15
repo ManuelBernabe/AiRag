@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AiRag</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #1b1f24;
+  --muted: #5c6670;
+  --line: #d9dee4;
+  --accent: #0b5cad;
+  --accent-text: #ffffff;
+  --soft: #e8f1fb;
+  --error: #b3261e;
+  --error-soft: #fdecea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171a;
+    --panel: #1d2125;
+    --text: #e6e9ec;
+    --muted: #9aa4ae;
+    --line: #333a41;
+    --accent: #6cb0f5;
+    --accent-text: #0d1014;
+    --soft: #1f2d3d;
+    --error: #ff8a80;
+    --error-soft: #3a1f1d;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 860px; margin: 0 auto; padding: 32px 20px 64px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 1.5rem; margin: 0; }
+h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 28px 0 10px; }
+.status { font-size: 0.85rem; color: var(--muted); }
+.status::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
+.status.ok::before { background: #2e9e5b; }
+.status.down::before { background: var(--error); }
+.lead { color: var(--muted); margin: 6px 0 24px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.tabs button {
+  background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+  font: inherit; padding: 10px 14px; cursor: pointer; margin-bottom: -1px;
+}
+.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 20px; }
+.hint { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
+label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 4px; }
+input[type="text"], input[type="number"], textarea {
+  width: 100%; font: inherit; color: inherit; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+}
+textarea { min-height: 130px; resize: vertical; }
+input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.row .grow { flex: 1 1 260px; }
+.row .small { flex: 0 0 90px; }
+.check { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--text); font-size: 0.9rem; }
+.primary {
+  font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-text);
+  border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer;
+}
+.primary:disabled { opacity: 0.55; cursor: progress; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.chips button {
+  font: inherit; font-size: 0.85rem; background: var(--soft); color: var(--text);
+  border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer;
+}
+.answer { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.answer a.cite { color: var(--accent); font-weight: 600; text-decoration: none; }
+.meta { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+.message { border-radius: 10px; padding: 12px 16px; background: var(--soft); }
+.message.error { background: var(--error-soft); color: var(--error); }
+.source { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+.source:target { border-color: var(--accent); }
+.source header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.source .title { font-weight: 600; }
+.source .score { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.source .id { color: var(--muted); font-size: 0.8rem; font-family: ui-monospace, Consolas, monospace; }
+.source details { margin-top: 6px; }
+.source summary { cursor: pointer; color: var(--accent); font-size: 0.85rem; }
+.source pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.9rem; margin: 8px 0 0; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>AiRag</h1>
+    <span id="status" class="status">Comprobando la API…</span>
+  </header>
+  <p class="lead">Preguntas y respuestas sobre los documentos indexados, con las fuentes que respaldan cada respuesta.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="ask" aria-selected="true">Preguntar</button>
+    <button role="tab" data-tab="search" aria-selected="false">Buscar</button>
+    <button role="tab" data-tab="agent" aria-selected="false">Agente</button>
+    <button role="tab" data-tab="ingest" aria-selected="false">Añadir documento</button>
+  </div>
+
+  <section class="panel" data-panel="ask">
+    <p class="hint">Busca los fragmentos más relevantes y responde solo con ellos, citando cada fuente.</p>
+    <form id="ask-form">
+      <div class="row">
+        <div class="grow">
+          <label for="ask-question">Pregunta</label>
+          <input id="ask-question" type="text" autocomplete="off" required>
+        </div>
+        <button class="primary" type="submit">Preguntar</button>
+      </div>
+      <label class="check"><input id="ask-stream" type="checkbox" checked> Mostrar la respuesta según se genera</label>
+    </form>
+    <div class="chips" data-target="ask-question">
+      <button type="button">¿Qué es HNSW?</button>
+      <button type="button">¿Para qué sirve el solapamiento entre fragmentos?</button>
+      <button type="button">¿Qué es el grounding y cómo se comprueba?</button>
+      <button type="button">¿Qué diferencia hay entre MCP y A2A?</button>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="search" hidden>
+    <p class="hint">Devuelve los fragmentos tal cual, sin pasar por el modelo. Combina búsqueda por significado y por palabras exactas.</p>
+    <form id="search-form">
+      <div class="row">
+        <div class="grow">
+          <label for="search-query">Texto a buscar</label>
+          <input id="search-query" type="text" autocomplete="off" required>
+        </div>
+        <div class="small">
+          <label for="search-top">Resultados</label>
+          <input id="search-top" type="number" min="1" max="20" value="3">
+        </div>
+        <button class="primary" type="submit">Buscar</button>
+      </div>
+    </form>
+    <div class="chips" data-target="search-query">
+      <button type="button">búsqueda híbrida</button>
+      <button type="button">llamada a herramientas</button>
+      <button type="button">solapamiento</button>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="agent" hidden>
+    <p class="hint">El modelo decide por sí mismo si consulta la documentación y con qué texto. Solo funciona en modo Azure.</p>
+    <form id="agent-form">
+      <div class="row">
+        <div class="grow">
+          <label for="agent-message">Mensaje</label>
+          <input id="agent-message" type="text" autocomplete="off" required>
+        </div>
+        <button class="primary" type="submit">Enviar</button>
+      </div>
+    </form>
+    <div class="chips" data-target="agent-message">
+      <button type="button">¿Qué diferencia hay entre MCP y A2A?</button>
+      <button type="button">¿Qué día es hoy?</button>
+      <button type="button">Resume qué es RAG en dos frases</button>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="ingest" hidden>
+    <p class="hint">Trocea el texto, lo vectoriza y lo añade al índice. Después se puede preguntar por él.</p>
+    <form id="ingest-form">
+      <div class="row">
+        <div class="grow">
+          <label for="ingest-id">Identificador</label>
+          <input id="ingest-id" type="text" autocomplete="off" placeholder="mi-documento" required>
+        </div>
+        <div class="grow">
+          <label for="ingest-title">Título</label>
+          <input id="ingest-title" type="text" autocomplete="off">
+        </div>
+      </div>
+      <label for="ingest-text">Texto</label>
+      <textarea id="ingest-text" required></textarea>
+      <p><button class="primary" type="submit">Indexar</button></p>
+    </form>
+  </section>
+
+  <div id="output" aria-live="polite"></div>
+</main>
+
+<script>
+const output = document.getElementById("output");
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) { node.className = className; }
+  if (text !== undefined) { node.textContent = text; }
+  return node;
+}
+
+function heading(text) {
+  return element("h2", "", text);
+}
+
+function showMessage(text, isError) {
+  output.replaceChildren(element("div", isError ? "message error" : "message", text));
+}
+
+function renderAnswer(node, text) {
+  node.replaceChildren();
+  const pattern = /\[(\d+)\]/g;
+  let last = 0;
+  let match;
+  while ((match = pattern.exec(text)) !== null) {
+    node.append(text.slice(last, match.index));
+    const link = element("a", "cite", match[0]);
+    link.href = "#source-" + match[1];
+    node.append(link);
+    last = match.index + match[0].length;
+  }
+  node.append(text.slice(last));
+}
+
+function renderBold(node, text) {
+  node.replaceChildren();
+  text.split(/\*\*(.+?)\*\*/g).forEach((part, index) => {
+    node.append(index % 2 === 1 ? element("strong", "", part) : part);
+  });
+}
+
+function renderSources(citations, title) {
+  const fragment = document.createDocumentFragment();
+  fragment.append(heading(title));
+  if (citations.length === 0) {
+    fragment.append(element("div", "message", "Sin resultados."));
+    return fragment;
+  }
+  for (const citation of citations) {
+    const card = element("article", "source");
+    card.id = "source-" + citation.number;
+    const top = element("header");
+    top.append(element("span", "title", "[" + citation.number + "] " + citation.title));
+    top.append(element("span", "score", "puntuación " + citation.score.toFixed(4)));
+    const details = element("details");
+    details.append(element("summary", "", "Ver fragmento"));
+    details.append(element("pre", "", citation.content));
+    card.append(top, element("div", "id", citation.chunkId), details);
+    fragment.append(card);
+  }
+  return fragment;
+}
+
+async function readProblem(response) {
+  try {
+    const body = await response.json();
+    return body.detail || body.title || "Error " + response.status;
+  } catch {
+    return "Error " + response.status;
+  }
+}
+
+async function run(form, action) {
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  showMessage("Consultando…", false);
+  const started = performance.now();
+  try {
+    await action();
+    const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    output.append(element("p", "meta", "Completado en " + seconds + " s"));
+  } catch (error) {
+    showMessage(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function postJson(url, body) {
+  const response = await fetch(url, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+  if (!response.ok) {
+    throw new Error(await readProblem(response));
+  }
+  return response;
+}
+
+async function ask(question) {
+  const response = await postJson("/ask", { question });
+  const body = await response.json();
+  const answer = element("div", "answer");
+  renderAnswer(answer, body.answer);
+  output.replaceChildren(heading("Respuesta"), answer, renderSources(body.citations, "Fuentes"));
+}
+
+async function askStreaming(question) {
+  const response = await postJson("/ask/stream", { question });
+  const answer = element("div", "answer");
+  const sources = element("div");
+  output.replaceChildren(heading("Respuesta"), answer, sources);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let text = "";
+  const handle = block => {
+    let name = "message";
+    const data = [];
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) {
+        name = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        data.push(line.startsWith("data: ") ? line.slice(6) : line.slice(5));
+      }
+    }
+    if (name === "citations") {
+      sources.replaceChildren(renderSources(JSON.parse(data.join("\n")), "Fuentes"));
+    } else if (name === "delta") {
+      text += data.join("\n");
+      renderAnswer(answer, text);
+    }
+  };
+  while (true) {
+    const { done, value } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !done }).replace(/\r\n/g, "\n");
+    let end;
+    while ((end = buffer.indexOf("\n\n")) >= 0) {
+      handle(buffer.slice(0, end));
+      buffer = buffer.slice(end + 2);
+    }
+    if (done) {
+      break;
+    }
+  }
+}
+
+async function search(query, top) {
+  const response = await fetch("/search?q=" + encodeURIComponent(query) + "&top=" + encodeURIComponent(top));
+  if (!response.ok) {
+    throw new Error(await readProblem(response));
+  }
+  output.replaceChildren(renderSources(await response.json(), "Fragmentos encontrados"));
+}
+
+async function agent(message) {
+  const response = await postJson("/agent", { message });
+  const body = await response.json();
+  const reply = element("div", "answer");
+  renderBold(reply, body.reply);
+  output.replaceChildren(heading("Respuesta del agente"), reply);
+}
+
+async function ingest(id, title, text) {
+  const response = await postJson("/documents", { id, title: title || id, text });
+  const body = await response.json();
+  showMessage("Documento «" + body.id + "» indexado en " + body.chunks + " fragmento(s).", false);
+}
+
+function value(id) {
+  return document.getElementById(id).value.trim();
+}
+
+document.getElementById("ask-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const streaming = document.getElementById("ask-stream").checked;
+  run(event.target, () => streaming ? askStreaming(value("ask-question")) : ask(value("ask-question")));
+});
+
+document.getElementById("search-form").addEventListener("submit", event => {
+  event.preventDefault();
+  run(event.target, () => search(value("search-query"), value("search-top") || "3"));
+});
+
+document.getElementById("agent-form").addEventListener("submit", event => {
+  event.preventDefault();
+  run(event.target, () => agent(value("agent-message")));
+});
+
+document.getElementById("ingest-form").addEventListener("submit", event => {
+  event.preventDefault();
+  run(event.target, () => ingest(value("ingest-id"), value("ingest-title"), value("ingest-text")));
+});
+
+for (const chips of document.querySelectorAll(".chips")) {
+  chips.addEventListener("click", event => {
+    if (event.target.tagName !== "BUTTON") {
+      return;
+    }
+    const input = document.getElementById(chips.dataset.target);
+    input.value = event.target.textContent;
+    input.form.requestSubmit();
+  });
+}
+
+for (const tab of document.querySelectorAll(".tabs button")) {
+  tab.addEventListener("click", () => {
+    for (const other of document.querySelectorAll(".tabs button")) {
+      other.setAttribute("aria-selected", String(other === tab));
+    }
+    for (const panel of document.querySelectorAll("[data-panel]")) {
+      panel.hidden = panel.dataset.panel !== tab.dataset.tab;
+    }
+    output.replaceChildren();
+  });
+}
+
+fetch("/health")
+  .then(response => {
+    const status = document.getElementById("status");
+    status.textContent = response.ok ? "API en marcha" : "La API responde con error " + response.status;
+    status.className = response.ok ? "status ok" : "status down";
+  })
+  .catch(() => {
+    const status = document.getElementById("status");
+    status.textContent = "Sin conexión con la API";
+    status.className = "status down";
+  });
+</script>
+</body>
+</html>

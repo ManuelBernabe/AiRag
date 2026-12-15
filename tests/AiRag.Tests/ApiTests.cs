@@ -23,6 +23,17 @@ namespace AiRag.Tests
         }
 
         [Fact]
+        public async Task Root_ServesTheTestPage()
+        {
+            var response = await _client.GetAsync("/");
+            var body = await response.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+            Assert.Contains("/ask/stream", body);
+        }
+
+        [Fact]
         public async Task Search_ReturnsSeededDocumentFirst()
         {
             var citations = await _client.GetFromJsonAsync<JsonElement>("/search?q=" + Uri.EscapeDataString("algoritmo HNSW vecinos aproximados") + "&top=2");
