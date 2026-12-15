@@ -27,4 +27,6 @@ Proyecto personal de práctica en .NET 10 para preparar un puesto de Senior AI E
 
 Verificado: modo Local, modo Azure (evaluación y todos los endpoints), imagen Docker en ambos modos, CI de GitHub Actions y exportación de trazas a Application Insights.
 
-Pendiente: ver la sección "Pendiente" de `README.md`. Queda una duda abierta: en una ejecución faltó en Application Insights el primer `rag.ingest` del arranque; no se sabe si fue retraso de ingesta o pérdida al matar el proceso sin vaciado final.
+Muestreo de trazas: el exportador de Azure Monitor descarta por defecto trazas completas cuando llegan en ráfaga. Por eso faltaba en Application Insights el primer `rag.ingest` del arranque (llegaban 2 de 3) y parte de las llamadas seguidas a `/mcp` (3 de 5); no era retraso de ingesta ni pérdida al matar el proceso. `Set-AzureEnv.ps1 -WithTelemetry` fija `OTEL_TRACES_SAMPLER=microsoft.fixed_percentage` y `OTEL_TRACES_SAMPLER_ARG=1.0`, y con eso llegan todas. Fuera del script, por ejemplo en un contenedor, hay que pasar esas dos variables a mano.
+
+Pendiente: ver la sección "Pendiente" de `README.md`.

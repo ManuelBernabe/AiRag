@@ -18,5 +18,7 @@ if (-not $env:AiRag__Azure__OpenAIApiKey -or -not $env:AiRag__Azure__SearchApiKe
 }
 if ($WithTelemetry) {
     $env:APPLICATIONINSIGHTS_CONNECTION_STRING = (az monitor app-insights component show -g $ResourceGroup -a $AppInsightsName --query connectionString -o tsv)
+    $env:OTEL_TRACES_SAMPLER = "microsoft.fixed_percentage"
+    $env:OTEL_TRACES_SAMPLER_ARG = "1.0"
 }
 "Modo Azure cargado en esta sesión de PowerShell."
