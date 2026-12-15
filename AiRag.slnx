@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AiRag.Api/AiRag.Api.csproj" />
+    <Project Path="src/AiRag.Azure/AiRag.Azure.csproj" />
+    <Project Path="src/AiRag.Core/AiRag.Core.csproj" />
+    <Project Path="src/AiRag.Eval/AiRag.Eval.csproj" />
+    <Project Path="src/AiRag.Mcp/AiRag.Mcp.csproj" />
+    <Project Path="src/AiRag.McpServer/AiRag.McpServer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AiRag.Tests/AiRag.Tests.csproj" />
+  </Folder>
+</Solution>

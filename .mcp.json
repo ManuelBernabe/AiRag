@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "airag-docs": {
+      "command": "dotnet",
+      "args": ["run", "--no-launch-profile", "--project", "src/AiRag.McpServer"]
+    }
+  }
+}

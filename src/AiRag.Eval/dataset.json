@@ -1,0 +1,8 @@
+[
+  { "question": "¿Para qué sirve el solapamiento entre fragmentos?", "expectedDocumentId": "rag" },
+  { "question": "¿Qué es el grounding y cómo se comprueba?", "expectedDocumentId": "rag" },
+  { "question": "¿Cuándo funciona mejor la búsqueda por palabras clave que la vectorial?", "expectedDocumentId": "busqueda-vectorial" },
+  { "question": "¿Qué algoritmo usan los índices vectoriales para buscar vecinos aproximados?", "expectedDocumentId": "busqueda-vectorial" },
+  { "question": "¿Cómo funciona la llamada a herramientas de un agente?", "expectedDocumentId": "agentes-y-mcp" },
+  { "question": "¿Qué diferencia hay entre MCP y A2A?", "expectedDocumentId": "agentes-y-mcp" }
+]
