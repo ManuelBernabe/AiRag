@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using AiRag.Core.Local;
 using AiRag.Core.Rag;
@@ -36,12 +37,12 @@ namespace AiRag.Tests
         public async Task Search_EmitsActivityWithResultTags()
         {
             var rag = await CreateSeededServiceAsync();
-            var activities = new List<Activity>();
+            var activities = new ConcurrentQueue<Activity>();
             using var listener = new ActivityListener
             {
                 ShouldListenTo = source => source.Name == RagTelemetry.SOURCE_NAME,
                 Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
-                ActivityStopped = activities.Add
+                ActivityStopped = activities.Enqueue
             };
             ActivitySource.AddActivityListener(listener);
             using var root = new Activity("test-root").Start();
